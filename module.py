@@ -179,9 +179,8 @@ class LearnableInverseWaveletTransform(nn.Module):
         """
         B = lo.shape[0]
         D = lo.shape[2]
-        c = torch.empty(size=(B, self.k*2, D), device=lo.device)
-        c[:, list(range(0, self.k*2, 2)), :] = lo
-        c[:, list(range(1, self.k*2, 2)), :] = hi
+        # Interleave low and high wavelet coefficients without host index lists.
+        c = torch.stack((lo, hi), dim=2).flatten(1, 2)
         a = self.leakyReLU(torch.bmm(c.transpose(1, 2),(self.transformMatrix + self.mask * self.theta *
                                                         self.adaptiveParameters).unsqueeze(0).repeat(c.shape[0],1,1)) + self.bias)
         return a.transpose(1,2), torch.norm(self.mask * self.adaptiveParameters, 2), torch.norm(self.bias, 2)  # B * T(n) * D
